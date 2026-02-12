@@ -1,0 +1,118 @@
+{
+	"instructions": "You have a good taste in design. Refer to DESIGN.md for full product design specification.",
+	"workflows": [
+		"Read DESIGN.md for product requirements",
+		"Implement features based on the design spec",
+		"Test every feature with Playwright (Screenshots/Console errors/Terminal errors)",
+		"Verify and summarize in what-you-have-done",
+		"Submit PR"
+	],
+	"product": {
+		"name": "Text Serialize",
+		"tagline": "Paste any text, get a safe serialized string — ready for HTTP request bodies.",
+		"summary": "A client-side text serialization tool that converts arbitrary raw text into valid JSON string literals for safe HTTP transmission. Supports bidirectional conversion (serialize/deserialize), handles all edge cases (Unicode, control characters, multi-line), and runs entirely in the browser. Built with Next.js, Tailwind CSS 4, and Hexta UI.",
+		"target-users": [
+			"Backend/frontend developers constructing API requests manually",
+			"QA engineers preparing test payloads with special characters",
+			"DevOps engineers embedding multi-line configs into JSON payloads",
+			"Anyone who needs to safely encode text for JSON/HTTP transmission"
+		],
+		"design-principles": [
+			"Zero friction — paste text, get result instantly",
+			"Privacy first — everything runs client-side, no data leaves the browser",
+			"Instant feedback — real-time conversion as user types or pastes",
+			"Copy-ready output — one-click copy to clipboard",
+			"Bidirectional — serialize (text → string) and deserialize (string → text)",
+			"Edge-case aware — handle all Unicode, control characters, and extreme inputs"
+		],
+		"ux-flow": [
+			"1. User lands on a clean page with an empty input textarea",
+			"2. User pastes or types raw text into the input area",
+			"3. Output updates in real-time with the serialized JSON string",
+			"4. User clicks Copy button to copy the result to clipboard",
+			"5. User can swap direction to deserialize (JSON string → raw text)",
+			"6. Privacy notice confirms no data leaves the browser"
+		]
+	},
+	"features": [
+		{
+			"id": "F001",
+			"category": "feat",
+			"description": "Project scaffolding — initialize Next.js app with Tailwind CSS 4, Hexta UI, and base layout",
+			"details": [
+				"Initialize Next.js project using the mono-repo tech stack",
+				"Create root layout with dark/light theme support (default to dark)",
+				"Use Geist font stack (Sans + Mono)",
+				"Set up globals.css with theme variables",
+				"Create home page that routes to /text-serialize"
+			],
+			"what-you-have-done": "",
+			"passes": false
+		},
+		{
+			"id": "F002",
+			"category": "feat",
+			"description": "Text Serialize core — real-time bidirectional text serialization with JSON.stringify/JSON.parse",
+			"details": [
+				"Input textarea for raw text (serialize mode) or serialized string (deserialize mode)",
+				"Output panel showing the converted result in real-time",
+				"Use JSON.stringify for serialization, JSON.parse for deserialization",
+				"Handle all JSON spec edge cases: quotes, backslashes, newlines, tabs, Unicode, control chars",
+				"Character count display for both input and output",
+				"Clear button to reset input"
+			],
+			"what-you-have-done": "",
+			"passes": false
+		},
+		{
+			"id": "F003",
+			"category": "feat",
+			"description": "Mode toggle — swap between Serialize and Deserialize modes",
+			"details": [
+				"Swap button (⇄) toggles between serialize and deserialize mode",
+				"Labels update dynamically: Raw Text ↔ Serialized String",
+				"Existing input content is preserved on swap",
+				"Invalid input in deserialize mode shows inline error message"
+			],
+			"what-you-have-done": "",
+			"passes": false
+		},
+		{
+			"id": "F004",
+			"category": "feat",
+			"description": "Copy to clipboard — one-click copy output with visual feedback",
+			"details": [
+				"Copy button on the output panel",
+				"Copies output text to clipboard using navigator.clipboard API",
+				"Visual feedback: button text changes to 'Copied!' for 2 seconds",
+				"Keyboard shortcut: Ctrl/Cmd + Shift + C"
+			],
+			"what-you-have-done": "",
+			"passes": false
+		},
+		{
+			"id": "F005",
+			"category": "feat",
+			"description": "Large text handling — debounced conversion for inputs over 1MB",
+			"details": [
+				"Debounce conversion with 100ms delay for large inputs",
+				"Show character count warning for very large text",
+				"Maintain responsive UI even with large payloads"
+			],
+			"what-you-have-done": "",
+			"passes": false
+		}
+	],
+	"design-direction": {
+		"theme": "Dark mode default, light mode supported",
+		"typography": "Geist Mono for textareas, Geist Sans for labels/UI",
+		"colors": "Neutral/zinc palette with subtle accent for interactive elements",
+		"layout": "Centered single-column, max-width ~720px",
+		"animations": "Subtle fade on mode swap, smooth copy confirmation"
+	},
+	"resources": [
+		["Tech Stack of this app", "../../.docs/web.tech.stack.txt"],
+		["Components and Blocks of Hexta_UI", "../../.docs/hexta-ui/index.txt"],
+		["Product Design Document", "./DESIGN.md"]
+	]
+}
