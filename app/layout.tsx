@@ -1,8 +1,13 @@
 import { GeistMono } from "geist/font/mono";
-import { GeistSans } from "geist/font/sans";
 import type { Metadata } from "next";
+import { Playfair_Display } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import "./globals.css";
+
+const playfairDisplay = Playfair_Display({
+	variable: "--font-playfair-display",
+	subsets: ["latin"],
+});
 
 export const metadata: Metadata = {
 	title: "Text Serialize",
@@ -18,12 +23,12 @@ export default function RootLayout({
 	return (
 		<html lang="en" suppressHydrationWarning>
 			<body
-				className={`${GeistSans.variable} ${GeistMono.variable} font-[family-name:var(--font-geist-sans)] antialiased`}
+				className={`${GeistMono.variable} ${playfairDisplay.variable} font-[family-name:var(--font-geist-mono)] antialiased`}
 			>
 				<ThemeProvider
 					attribute="class"
 					defaultTheme="dark"
-					enableSystem={false}
+					enableSystem={true}
 					disableTransitionOnChange={false}
 				>
 					{children}

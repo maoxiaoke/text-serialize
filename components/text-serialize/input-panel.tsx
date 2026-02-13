@@ -1,8 +1,10 @@
 "use client";
 
 import { X } from "lucide-react";
+import { useCallback, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Kbd } from "@/components/ui/kbd";
 import { Textarea } from "@/components/ui/textarea";
 import {
 	Tooltip,
@@ -31,8 +33,52 @@ export function InputPanel({
 	const charCount = value.length;
 	const isLarge = charCount > 1_000_000;
 
+	const [isDragOver, setIsDragOver] = useState(false);
+	const dropRef = useRef<HTMLDivElement>(null);
+
+	const handleDrop = useCallback(
+		(e: React.DragEvent) => {
+			e.preventDefault();
+			setIsDragOver(false);
+			const file = e.dataTransfer.files[0];
+			if (!file) return;
+
+			// Only accept text-like files under 5MB
+			const maxSize = 5 * 1024 * 1024;
+			if (file.size > maxSize) return;
+
+			const reader = new FileReader();
+			reader.onload = () => {
+				if (typeof reader.result === "string") {
+					onChange(reader.result);
+				}
+			};
+			reader.readAsText(file);
+		},
+		[onChange],
+	);
+
+	const handleDragOver = useCallback((e: React.DragEvent) => {
+		e.preventDefault();
+		setIsDragOver(true);
+	}, []);
+
+	const handleDragLeave = useCallback(() => {
+		setIsDragOver(false);
+	}, []);
+
 	return (
-		<div className="space-y-3 rounded-xl border border-border bg-card/80 p-4 transition-colors">
+		<div
+			ref={dropRef}
+			className={`space-y-3 rounded-xl border p-4 transition-all duration-200 ${
+				isDragOver
+					? "border-primary bg-primary/5 shadow-[0_0_0_1px_var(--primary)]"
+					: "border-border bg-card/80"
+			}`}
+			onDrop={handleDrop}
+			onDragOver={handleDragOver}
+			onDragLeave={handleDragLeave}
+		>
 			<div className="flex items-center justify-between">
 				<span className="text-xs font-medium uppercase tracking-wider text-muted-foreground/70">
 					{label}
@@ -50,11 +96,8 @@ export function InputPanel({
 							</Button>
 						</TooltipTrigger>
 						<TooltipContent>
-							<p>
-								Clear input{" "}
-								<kbd className="ml-1 rounded bg-primary-foreground/20 px-1 py-0.5 text-[10px]">
-									Ctrl+Shift+K
-								</kbd>
+							<p className="flex items-center gap-1.5">
+								Clear input <Kbd>Ctrl+Shift+K</Kbd>
 							</p>
 						</TooltipContent>
 					</Tooltip>
@@ -63,7 +106,7 @@ export function InputPanel({
 			<Textarea
 				value={value}
 				onChange={(e) => onChange(e.target.value)}
-				placeholder={placeholder}
+				placeholder={isDragOver ? "Drop file here..." : placeholder}
 				className="min-h-[180px] resize-y border-border/50 bg-background/50 font-[family-name:var(--font-geist-mono)] text-sm leading-relaxed transition-shadow focus-visible:ring-primary/40"
 				spellCheck={false}
 				autoComplete="off"

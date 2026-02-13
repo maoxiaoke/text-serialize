@@ -143,15 +143,14 @@ test.describe("F003: Mode toggle", () => {
 test.describe("F004: Clipboard and keyboard shortcuts", () => {
 	test("should show copy button when output has content", async ({ page }) => {
 		const input = page.getByTestId("input-textarea");
+		const output = page.getByTestId("output-textarea");
 		await input.fill("test");
 
-		// Output panel is the second card-like container; its copy button appears
-		const outputValue = await page.getByTestId("output-textarea").inputValue();
-		expect(outputValue).toBeTruthy();
+		// Wait for deferred output to be computed
+		await expect(output).not.toHaveValue("");
 
 		// The output section has a button that shows when content exists
-		// Find the output panel by looking for the output textarea's ancestor with the copy button
-		const outputCard = page.getByTestId("output-textarea").locator("xpath=ancestor::div[contains(@class,'rounded-xl')]");
+		const outputCard = output.locator("xpath=ancestor::div[contains(@class,'rounded-xl')]");
 		await expect(outputCard.getByRole("button")).toBeVisible();
 	});
 
@@ -363,6 +362,390 @@ test.describe("Edge cases", () => {
 
 		await input.fill("null");
 		await expect(page.getByTestId("error-message")).toBeVisible();
+	});
+});
+
+// ─── Theme Toggle ────────────────────────────────────────────────────────────
+
+test.describe("Theme toggle", () => {
+	test("should have a theme toggle button", async ({ page }) => {
+		await expect(page.getByTestId("theme-toggle")).toBeVisible();
+	});
+
+	test("should toggle from dark to light mode", async ({ page }) => {
+		const html = page.locator("html");
+		await expect(html).toHaveClass(/dark/);
+
+		await page.getByTestId("theme-toggle").click();
+		await expect(html).not.toHaveClass(/dark/);
+	});
+
+	test("should toggle back to dark mode", async ({ page }) => {
+		await page.getByTestId("theme-toggle").click();
+		await expect(page.locator("html")).not.toHaveClass(/dark/);
+
+		await page.getByTestId("theme-toggle").click();
+		await expect(page.locator("html")).toHaveClass(/dark/);
+	});
+
+	test("should not break serialization in light mode", async ({ page }) => {
+		await page.getByTestId("theme-toggle").click();
+
+		const input = page.getByTestId("input-textarea");
+		const output = page.getByTestId("output-textarea");
+
+		await input.fill("Hello World");
+		await expect(output).toHaveValue('"Hello World"');
+	});
+
+	test("should toggle theme via Ctrl+Shift+T", async ({ page }) => {
+		const html = page.locator("html");
+		await expect(html).toHaveClass(/dark/);
+
+		await page.keyboard.press("Control+Shift+T");
+		await expect(html).not.toHaveClass(/dark/);
+
+		await page.keyboard.press("Control+Shift+T");
+		await expect(html).toHaveClass(/dark/);
+	});
+});
+
+// ─── Format Selector ─────────────────────────────────────────────────────────
+
+test.describe("Format selector", () => {
+	test("should have a format selector", async ({ page }) => {
+		await expect(page.getByTestId("format-selector")).toBeVisible();
+	});
+
+	test("should default to JSON String format", async ({ page }) => {
+		await expect(page.getByTestId("format-selector")).toContainText("JSON");
+	});
+
+	test("should switch to URL Encode format", async ({ page }) => {
+		await page.getByTestId("format-selector").click();
+		await page.getByText("URL Encode").click();
+
+		const input = page.getByTestId("input-textarea");
+		const output = page.getByTestId("output-textarea");
+
+		await input.fill("Hello World");
+		await expect(output).toHaveValue("Hello%20World");
+	});
+
+	test("should switch to Base64 format", async ({ page }) => {
+		await page.getByTestId("format-selector").click();
+		await page.getByText("Base64").click();
+
+		const input = page.getByTestId("input-textarea");
+		const output = page.getByTestId("output-textarea");
+
+		await input.fill("Hello World");
+		await expect(output).toHaveValue("SGVsbG8gV29ybGQ=");
+	});
+
+	test("should switch to HTML Entities format", async ({ page }) => {
+		await page.getByTestId("format-selector").click();
+		await page.getByText("HTML Entities").click();
+
+		const input = page.getByTestId("input-textarea");
+		const output = page.getByTestId("output-textarea");
+
+		await input.fill('<script>alert("xss")</script>');
+		await expect(output).toHaveValue(
+			"&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;",
+		);
+	});
+
+	test("should switch to Unicode Escape format", async ({ page }) => {
+		await page.getByTestId("format-selector").click();
+		await page.getByText("Unicode Escape").click();
+
+		const input = page.getByTestId("input-textarea");
+		const output = page.getByTestId("output-textarea");
+
+		await input.fill("Hello 你好");
+		await expect(output).toHaveValue("Hello \\u4F60\\u597D");
+	});
+
+	test("should switch to Hex Dump format", async ({ page }) => {
+		await page.getByTestId("format-selector").click();
+		await page.getByText("Hex Dump").click();
+
+		const input = page.getByTestId("input-textarea");
+		const output = page.getByTestId("output-textarea");
+
+		await input.fill("Hi");
+		await expect(output).toHaveValue("48 69");
+	});
+
+	test("should decode URL encoded string", async ({ page }) => {
+		await page.getByTestId("format-selector").click();
+		await page.getByText("URL Encode").click();
+		await page.getByRole("button", { name: "Deserialize" }).click();
+
+		const input = page.getByTestId("input-textarea");
+		const output = page.getByTestId("output-textarea");
+
+		await input.fill("Hello%20World");
+		await expect(output).toHaveValue("Hello World");
+	});
+
+	test("should decode Base64 string", async ({ page }) => {
+		await page.getByTestId("format-selector").click();
+		await page.getByText("Base64").click();
+		await page.getByRole("button", { name: "Deserialize" }).click();
+
+		const input = page.getByTestId("input-textarea");
+		const output = page.getByTestId("output-textarea");
+
+		await input.fill("SGVsbG8gV29ybGQ=");
+		await expect(output).toHaveValue("Hello World");
+	});
+
+	test("should decode Unicode Escape string", async ({ page }) => {
+		await page.getByTestId("format-selector").click();
+		await page.getByText("Unicode Escape").click();
+		await page.getByRole("button", { name: "Deserialize" }).click();
+
+		const input = page.getByTestId("input-textarea");
+		const output = page.getByTestId("output-textarea");
+
+		await input.fill("Hello \\u4F60\\u597D");
+		await expect(output).toHaveValue("Hello 你好");
+	});
+
+	test("should decode Hex Dump string", async ({ page }) => {
+		await page.getByTestId("format-selector").click();
+		await page.getByText("Hex Dump").click();
+		await page.getByRole("button", { name: "Deserialize" }).click();
+
+		const input = page.getByTestId("input-textarea");
+		const output = page.getByTestId("output-textarea");
+
+		await input.fill("48 69");
+		await expect(output).toHaveValue("Hi");
+	});
+
+	test("should decode HTML Entities string", async ({ page }) => {
+		await page.getByTestId("format-selector").click();
+		await page.getByText("HTML Entities").click();
+		await page.getByRole("button", { name: "Deserialize" }).click();
+
+		const input = page.getByTestId("input-textarea");
+		const output = page.getByTestId("output-textarea");
+
+		await input.fill("&lt;div&gt;Hello&lt;/div&gt;");
+		await expect(output).toHaveValue("<div>Hello</div>");
+	});
+
+	test("should cycle format via Ctrl+Shift+F", async ({ page }) => {
+		// Starts at JSON
+		await expect(page.getByTestId("format-selector")).toContainText("JSON");
+
+		// Cycle to URL
+		await page.keyboard.press("Control+Shift+F");
+		await expect(page.getByTestId("format-selector")).toContainText("URL");
+
+		// Cycle to B64
+		await page.keyboard.press("Control+Shift+F");
+		await expect(page.getByTestId("format-selector")).toContainText("B64");
+	});
+
+	test("should close format dropdown on outside click", async ({ page }) => {
+		await page.getByTestId("format-selector").click();
+		// Dropdown should be visible
+		await expect(page.getByText("URL Encode")).toBeVisible();
+
+		// Click outside
+		await page.locator("body").click({ position: { x: 10, y: 10 } });
+		// Dropdown options should disappear (only the button text remains)
+		await expect(page.locator(".animate-fade-in-scale")).not.toBeVisible();
+	});
+});
+
+// ─── History ─────────────────────────────────────────────────────────────────
+
+test.describe("History", () => {
+	test("should have a history toggle button", async ({ page }) => {
+		await expect(page.getByTestId("history-toggle")).toBeVisible();
+	});
+
+	test("should open history panel on click", async ({ page }) => {
+		await page.getByTestId("history-toggle").click();
+		await expect(page.getByText("No history yet")).toBeVisible();
+	});
+
+	test("should open history panel via Ctrl+Shift+H", async ({ page }) => {
+		await page.keyboard.press("Control+Shift+H");
+		await expect(page.getByText("No history yet")).toBeVisible();
+	});
+
+	test("should close history panel via Escape", async ({ page }) => {
+		await page.getByTestId("history-toggle").click();
+		await expect(page.getByText("No history yet")).toBeVisible();
+
+		await page.keyboard.press("Escape");
+		await expect(page.getByText("No history yet")).not.toBeVisible();
+	});
+
+	test("should close history panel via backdrop click", async ({ page }) => {
+		await page.getByTestId("history-toggle").click();
+		await expect(page.getByText("No history yet")).toBeVisible();
+
+		// Click backdrop (the overlay behind the panel)
+		await page.locator(".backdrop-blur-\\[2px\\]").click({ force: true });
+		await expect(page.getByText("No history yet")).not.toBeVisible();
+	});
+
+	test("should show empty state message", async ({ page }) => {
+		await page.getByTestId("history-toggle").click();
+		await expect(page.getByText("No history yet")).toBeVisible();
+		await expect(
+			page.getByText("Your conversions will appear here"),
+		).toBeVisible();
+	});
+
+	test("should show history footer with privacy notice", async ({ page }) => {
+		await page.getByTestId("history-toggle").click();
+		await expect(
+			page.getByText("History is stored locally"),
+		).toBeVisible();
+	});
+});
+
+// ─── Keyboard Shortcuts (Enhanced) ──────────────────────────────────────────
+
+test.describe("Enhanced keyboard shortcuts", () => {
+	test("should toggle history panel via Ctrl+Shift+H toggle", async ({
+		page,
+	}) => {
+		// Open
+		await page.keyboard.press("Control+Shift+H");
+		await expect(page.getByText("No history yet")).toBeVisible();
+
+		// Close via same shortcut
+		await page.keyboard.press("Control+Shift+H");
+		await expect(page.getByText("No history yet")).not.toBeVisible();
+	});
+});
+
+// ─── Format Error Handling ──────────────────────────────────────────────────
+
+test.describe("Format error handling", () => {
+	test("should show error for invalid Base64 in deserialize mode", async ({
+		page,
+	}) => {
+		await page.getByTestId("format-selector").click();
+		await page.getByText("Base64").click();
+		await page.getByRole("button", { name: "Deserialize" }).click();
+
+		const input = page.getByTestId("input-textarea");
+		await input.fill("!!!invalid-base64!!!");
+		await expect(page.getByTestId("error-message")).toBeVisible();
+	});
+
+	test("should show error for invalid Hex Dump in deserialize mode", async ({
+		page,
+	}) => {
+		await page.getByTestId("format-selector").click();
+		await page.getByText("Hex Dump").click();
+		await page.getByRole("button", { name: "Deserialize" }).click();
+
+		const input = page.getByTestId("input-textarea");
+		await input.fill("ZZZZ");
+		await expect(page.getByTestId("error-message")).toBeVisible();
+	});
+
+	test("should show error for odd-length hex in deserialize mode", async ({
+		page,
+	}) => {
+		await page.getByTestId("format-selector").click();
+		await page.getByText("Hex Dump").click();
+		await page.getByRole("button", { name: "Deserialize" }).click();
+
+		const input = page.getByTestId("input-textarea");
+		await input.fill("4F6");
+		await expect(page.getByTestId("error-message")).toBeVisible();
+	});
+
+	test("should show error for invalid URL-encoded string in deserialize mode", async ({
+		page,
+	}) => {
+		await page.getByTestId("format-selector").click();
+		await page.getByText("URL Encode").click();
+		await page.getByRole("button", { name: "Deserialize" }).click();
+
+		const input = page.getByTestId("input-textarea");
+		await input.fill("%ZZ");
+		await expect(page.getByTestId("error-message")).toBeVisible();
+	});
+});
+
+// ─── Format Roundtrips ──────────────────────────────────────────────────────
+
+test.describe("Format roundtrips", () => {
+	test("should roundtrip URL Encode", async ({ page }) => {
+		await page.getByTestId("format-selector").click();
+		await page.getByText("URL Encode").click();
+
+		const input = page.getByTestId("input-textarea");
+		const output = page.getByTestId("output-textarea");
+
+		await input.fill("Hello World & More?");
+		await expect(output).not.toHaveValue("");
+		const encoded = await output.inputValue();
+
+		await page.getByRole("button", { name: "Deserialize" }).click();
+		await input.fill(encoded);
+		await expect(output).toHaveValue("Hello World & More?");
+	});
+
+	test("should roundtrip Base64", async ({ page }) => {
+		await page.getByTestId("format-selector").click();
+		await page.getByText("Base64").click();
+
+		const input = page.getByTestId("input-textarea");
+		const output = page.getByTestId("output-textarea");
+
+		await input.fill("Hello 你好");
+		await expect(output).not.toHaveValue("");
+		const encoded = await output.inputValue();
+
+		await page.getByRole("button", { name: "Deserialize" }).click();
+		await input.fill(encoded);
+		await expect(output).toHaveValue("Hello 你好");
+	});
+
+	test("should roundtrip HTML Entities", async ({ page }) => {
+		await page.getByTestId("format-selector").click();
+		await page.getByText("HTML Entities").click();
+
+		const input = page.getByTestId("input-textarea");
+		const output = page.getByTestId("output-textarea");
+
+		await input.fill('<a href="test">link & more</a>');
+		await expect(output).not.toHaveValue("");
+		const encoded = await output.inputValue();
+
+		await page.getByRole("button", { name: "Deserialize" }).click();
+		await input.fill(encoded);
+		await expect(output).toHaveValue('<a href="test">link & more</a>');
+	});
+
+	test("should roundtrip Hex Dump", async ({ page }) => {
+		await page.getByTestId("format-selector").click();
+		await page.getByText("Hex Dump").click();
+
+		const input = page.getByTestId("input-textarea");
+		const output = page.getByTestId("output-textarea");
+
+		await input.fill("Hello");
+		await expect(output).not.toHaveValue("");
+		const encoded = await output.inputValue();
+
+		await page.getByRole("button", { name: "Deserialize" }).click();
+		await input.fill(encoded);
+		await expect(output).toHaveValue("Hello");
 	});
 });
 

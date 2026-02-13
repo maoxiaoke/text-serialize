@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+import { Kbd } from "@/components/ui/kbd";
 import {
 	Tooltip,
 	TooltipContent,
@@ -10,16 +12,20 @@ import { cn } from "@/lib/utils";
 interface ModeToggleProps {
 	mode: "serialize" | "deserialize";
 	onToggle: () => void;
+	headerActions?: ReactNode;
 }
 
-export function ModeToggle({ mode, onToggle }: ModeToggleProps) {
+export function ModeToggle({ mode, onToggle, headerActions }: ModeToggleProps) {
 	return (
 		<div className="space-y-4">
 			<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 				<div className="space-y-1">
-					<h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
-						Text Serialize
-					</h1>
+					<div className="flex items-center gap-2">
+						<h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
+							Text Serialize
+						</h1>
+						{headerActions}
+					</div>
 					<p className="text-[13px] leading-normal text-muted-foreground">
 						Paste any text, get a safe serialized string.
 					</p>
@@ -56,11 +62,8 @@ export function ModeToggle({ mode, onToggle }: ModeToggleProps) {
 						</div>
 					</TooltipTrigger>
 					<TooltipContent>
-						<p>
-							Swap mode{" "}
-							<kbd className="ml-1 rounded bg-primary-foreground/20 px-1 py-0.5 text-[10px]">
-								Ctrl+Shift+X
-							</kbd>
+						<p className="flex items-center gap-1.5">
+							Swap mode <Kbd>Ctrl+Shift+X</Kbd>
 						</p>
 					</TooltipContent>
 				</Tooltip>

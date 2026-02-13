@@ -3,6 +3,7 @@
 import { Check, Copy } from "lucide-react";
 import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Kbd } from "@/components/ui/kbd";
 import { Textarea } from "@/components/ui/textarea";
 import {
 	Tooltip,
@@ -19,6 +20,7 @@ interface OutputPanelProps {
 
 export function OutputPanel({ value, error, mode, onCopy }: OutputPanelProps) {
 	const [copied, setCopied] = useState(false);
+	const [flashCopy, setFlashCopy] = useState(false);
 	const label = mode === "serialize" ? "Serialized String" : "Raw Text";
 	const charCount = value.length;
 
@@ -26,12 +28,20 @@ export function OutputPanel({ value, error, mode, onCopy }: OutputPanelProps) {
 		const success = await onCopy();
 		if (success) {
 			setCopied(true);
+			setFlashCopy(true);
 			setTimeout(() => setCopied(false), 2000);
+			setTimeout(() => setFlashCopy(false), 300);
 		}
 	}, [onCopy]);
 
 	return (
-		<div className="space-y-3 rounded-xl border border-border bg-card/50 p-4 transition-colors">
+		<div
+			className={`space-y-3 rounded-xl border p-4 transition-all duration-200 ${
+				flashCopy
+					? "border-emerald-500/50 shadow-[0_0_12px_-3px_rgba(52,211,153,0.3)]"
+					: "border-border bg-card/50"
+			}`}
+		>
 			<div className="flex items-center justify-between">
 				<span className="text-xs font-medium uppercase tracking-wider text-muted-foreground/70">
 					{label}
@@ -53,13 +63,9 @@ export function OutputPanel({ value, error, mode, onCopy }: OutputPanelProps) {
 							</Button>
 						</TooltipTrigger>
 						<TooltipContent>
-							<p>
-								{copied ? "Copied!" : "Copy output"}{" "}
-								{!copied && (
-									<kbd className="ml-1 rounded bg-primary-foreground/20 px-1 py-0.5 text-[10px]">
-										Ctrl+Shift+C
-									</kbd>
-								)}
+							<p className="flex items-center gap-1.5">
+								{copied ? "Copied!" : "Copy output"}
+								{!copied && <Kbd>Ctrl+Shift+C</Kbd>}
 							</p>
 						</TooltipContent>
 					</Tooltip>
